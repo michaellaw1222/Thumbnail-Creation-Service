@@ -39,8 +39,10 @@ public class ThumbnailService {
             }
         }
 
-        // 处理上传的文件
         for (MultipartFile file : files) {
+            if (!isImage(file)) {
+                throw new IOException("Uploaded file is not an image");
+            }
             String filename = saveFile(file);
             BufferedImage image = ImageIO.read(new File(THUMBNAIL_DIR + filename));
             BufferedImage resizedImage = resizeImage(image, width, height);
@@ -59,13 +61,22 @@ public class ThumbnailService {
         return java.nio.file.Files.readAllBytes(thumbnailFile.toPath());
     }
 
+    private boolean isImage(MultipartFile file) {
+        String contentType = file.getContentType();
+        if (contentType != null ) {
+            String filename = file.getOriginalFilename();
+            String extension = filename != null ? filename.substring(filename.lastIndexOf('.') + 1) : "";
+            return extension.equalsIgnoreCase("jpg") || extension.equalsIgnoreCase("jpeg") || extension.equalsIgnoreCase("png") || extension.equalsIgnoreCase("gif");
+        }
+        return false;
+    }
     private String saveFile(MultipartFile file) throws IOException {
         String filename = file.getOriginalFilename();
         File destFile = new File(THUMBNAIL_DIR + filename);
 
         File parentDir = destFile.getParentFile();
         if (!parentDir.exists()) {
-            parentDir.mkdirs();  // 如果目录不存在，创建目录
+            parentDir.mkdirs();
         }
 
         String absolutePath = new File(".").getAbsolutePath();

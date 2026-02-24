@@ -20,15 +20,29 @@ public class ThumbnailController {
     @PostMapping("/upload")
     public ResponseEntity<?> uploadAndResize(
             @RequestParam("images") List<MultipartFile> files,
-            @RequestParam(name = "width", required = false) Integer width,
-            @RequestParam(name = "height", required = false) Integer height,
+            @RequestParam(name = "width", required = false) String  width,
+            @RequestParam(name = "height", required = false) String  height,
             @RequestParam(name = "preset", required = false) String preset) {
         try {
-            // 处理文件上传和生成缩略图
-            var thumbnails = thumbnailService.createThumbnails(files, width, height, preset);
+            int widthValue = validatePositiveInteger(width, "Width");
+            int heightValue = validatePositiveInteger(height, "Height");
+
+            var thumbnails = thumbnailService.createThumbnails(files, widthValue, heightValue, preset);
             return ResponseEntity.status(HttpStatus.CREATED).body(thumbnails);
-        } catch (IOException e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error processing images");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error: " + e.getMessage());
+        }
+    }
+
+    private int validatePositiveInteger(String value, String paramName) {
+        try {
+            int intValue = Integer.parseInt(value);
+            if (intValue <= 0) {
+                throw new NumberFormatException(paramName + " must be a positive integer.");
+            }
+            return intValue;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(paramName + " must be a positive integer.");
         }
     }
 
